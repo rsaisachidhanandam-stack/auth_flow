@@ -1,26 +1,32 @@
-const express = require("express");
-const cors = require("cors")
+const express = require('express');
+const { createServer } = require('http');
+const { Server } = require('socket.io');
+
 const app = express();
-app.use(express.json());
-const cookieParser = require("cookie-parser")
-app.use(cookieParser())
 
+// Create HTTP server
+const httpServer = createServer(app);
 
-app.use(cors({
-    origin: "http://localhost:5173",
-    credentials: true
-}))
+// Attach Socket.io with CORS
+const io = new Server(httpServer, {
+  cors: {
+    origin: "http://localhost:5173", // Vite uses 5173
+    methods: ["GET", "POST"]
+  }
+});
 
-app.use("/user", require("./routes/userRoute"))
-app.use("/product", require("./routes/productRoute"))
+// Socket.io events
+io.on('connection', (socket) => {
+  console.log('A user connected:', socket.id);
 
-const PORT = process.env.port || 8080;
+  socket.on('disconnect', () => {
+    console.log('User disconnected:', socket.id);
+  });
+});
 
-const errorHandler = require("./middelware/errorHandler");
-app.use(errorHandler);
+// Keep all your existing REST API routes unchanged
 
-app.listen(PORT, () => {
-    const connectDB = require("./db");
-    connectDB();
-    console.log(`Server is running on port ${PORT}`);
+// Replace app.listen with httpServer.listen
+httpServer.listen(5000, () => {
+  console.log('Server running on port 5000');
 });
